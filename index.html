@@ -7,7 +7,7 @@
 <meta name="claude:search" content="Navegador minimalista en escala de grises para iPhone. Escribes un destino o una dirección de Bogotá, ves la ruta en negro y te guía con un mapa inclinado en 3D, una flecha de posición, la próxima indicación y una barra de progreso. Parecido a un GPS o a Google Maps, sin distracciones.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Rumbo">
 <meta name="theme-color" content="#eeeeee">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -20,13 +20,13 @@
 :root{color-scheme:light;
   --bg:#dcdde1;--ink:#0a0a0a;--paper:#ffffff;--mute:#6f7177;--soft:rgba(0,0,0,.06);
   --glass:rgba(255,255,255,.2);--glassB:rgba(255,255,255,.75);--glassS:rgba(0,0,0,.10);
-  --fill:#0a0a0a;--onfill:#ffffff;--a1:#55575d;--a2:#0a0a0a;--a3:#000000;--glowc:rgba(0,0,0,.5);
+  --glass2:rgba(255,255,255,.16);--fill:#0a0a0a;--onfill:#ffffff;--a1:#55575d;--a2:#0a0a0a;--a3:#000000;--glowc:rgba(0,0,0,.5);
   --vig:rgba(220,221,225,0);--vig2:rgba(220,221,225,.9);--halo:rgba(220,221,225,.85);
   --st:max(env(safe-area-inset-top),14px);--sb:max(env(safe-area-inset-bottom),14px)}
 body.dark{color-scheme:dark;
   --bg:#0a0a0c;--ink:#f4f4f5;--paper:#0a0a0c;--mute:#8e9097;--soft:rgba(255,255,255,.08);
   --glass:rgba(38,38,44,.24);--glassB:rgba(255,255,255,.18);--glassS:rgba(0,0,0,.45);
-  --fill:#f4f4f5;--onfill:#0a0a0c;--a1:#ffffff;--a2:#b9bcc3;--a3:#5d6068;--glowc:rgba(255,255,255,.75);
+  --glass2:rgba(28,28,32,.22);--fill:#f4f4f5;--onfill:#0a0a0c;--a1:#ffffff;--a2:#b9bcc3;--a3:#5d6068;--glowc:rgba(255,255,255,.75);
   --vig:rgba(10,10,12,0);--vig2:rgba(10,10,12,.94);--halo:rgba(10,10,12,.85)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
@@ -40,15 +40,22 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 /* bordes difuminados: desenfoque + desvanecido hacia el color de fondo */
 #blur,#vig{position:fixed;inset:0;pointer-events:none;transition:opacity .6s;opacity:0}
 body[data-mode=nav] #blur,body[data-mode=nav] #vig{opacity:1}
-#blur{-webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+#blur{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
   -webkit-mask-image:radial-gradient(95% 62% at 50% 64%,transparent 48%,#000 88%);mask-image:radial-gradient(95% 62% at 50% 64%,transparent 48%,#000 88%)}
 #vig{background:radial-gradient(105% 70% at 50% 64%,var(--vig) 50%,var(--vig2) 100%)}
-body[data-mode=nav] #blur{-webkit-mask-image:radial-gradient(105% 78% at 50% 56%,transparent 58%,#000 100%);mask-image:radial-gradient(105% 78% at 50% 56%,transparent 58%,#000 100%)}
-body[data-mode=nav] #vig{background:radial-gradient(110% 80% at 50% 56%,var(--vig) 60%,var(--vig2) 100%)}
+body[data-mode=nav] #blur{-webkit-mask-image:linear-gradient(#000 0,#000 24%,transparent 50%),radial-gradient(105% 80% at 50% 64%,transparent 58%,#000 100%);
+  mask-image:linear-gradient(#000 0,#000 24%,transparent 50%),radial-gradient(105% 80% at 50% 64%,transparent 58%,#000 100%)}
+body[data-mode=nav] #vig{background:linear-gradient(var(--vig2) 0,var(--vig2) 9%,var(--vig) 44%),radial-gradient(110% 82% at 50% 64%,var(--vig) 60%,var(--vig2) 100%)}
+/* oscurece apenas la franja de la hora/batería (letras blancas) en modo día dentro de la app instalada */
+#tops{position:fixed;left:0;right:0;top:0;height:calc(var(--st) + 4px);pointer-events:none;display:none;background:linear-gradient(rgba(0,0,0,.32),rgba(0,0,0,0))}
+body.standalone:not(.dark) #tops{display:block}
 
 /* flecha de posición: acostada sobre el mapa, se inclina con él */
-.shade{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,rgba(0,0,0,.28) 0,transparent 66%);pointer-events:none}
-body.dark .shade{background:radial-gradient(circle,rgba(0,0,0,.6) 0,transparent 66%)}
+#arrow{position:fixed;left:0;top:0;width:120px;height:120px;pointer-events:none;opacity:0;will-change:transform}
+#arrow canvas{position:absolute;inset:0;width:120px!important;height:120px!important}
+#arrow i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;
+  transform:translateY(6px) scaleY(var(--sq,1));background:radial-gradient(circle,rgba(0,0,0,.3) 0,transparent 66%)}
+body.dark #arrow i{background:radial-gradient(circle,rgba(0,0,0,.7) 0,transparent 66%)}
 .dest{width:22px;height:22px;border-radius:50%;background:var(--ink);border:5px solid var(--paper);box-shadow:0 2px 10px rgba(0,0,0,.35)}
 
 /* vidrio (estilo iPhone) */
@@ -64,7 +71,7 @@ body.dark .shade{background:radial-gradient(circle,rgba(0,0,0,.6) 0,transparent 
 .round svg{fill:var(--ink)}
 #locate{bottom:calc(var(--sb) + 86px)}
 #theme{top:calc(var(--st) + 6px)}
-#recenter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 190px);height:40px;padding:0 18px;border-radius:20px;
+#recenter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 215px);height:40px;padding:0 18px;border-radius:20px;
   font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
 #recenter svg{fill:var(--ink)}
 
@@ -102,11 +109,24 @@ body.dark .shade{background:radial-gradient(circle,rgba(0,0,0,.6) 0,transparent 
 
 /* navegación: indicación centrada, del tamaño de su contenido */
 #turn{position:fixed;top:calc(var(--st) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);
-  display:flex;flex-direction:column;align-items:center;text-align:center;background:var(--ink);color:var(--paper);
-  border-radius:24px;padding:12px 22px 13px;box-shadow:0 12px 30px rgba(0,0,0,.28)}
+  display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);
+  border-radius:24px;padding:12px 22px 13px;background:var(--glass2);box-shadow:0 8px 26px var(--glassS)}
 .trow{display:flex;align-items:center;gap:10px}
 #tIcon{display:grid;place-items:center}
-#tIcon svg{stroke:var(--paper)}
+#tIcon svg{stroke:var(--ink)}
+/* Dynamic Island: la isla "se estira" y muestra la flecha del giro y los metros a cada lado de la cámara */
+#isl{position:fixed;top:11px;left:50%;transform:translateX(-50%);height:37px;width:126px;border-radius:19px;background:#000;color:#fff;
+  display:none;align-items:center;justify-content:space-between;padding:0 16px 0 13px;z-index:8;overflow:hidden;
+  transition:width .6s cubic-bezier(.2,1.25,.35,1)}
+#isl>*{opacity:0;transition:opacity .3s .25s;white-space:nowrap}
+#isl svg{stroke:#fff;display:block}
+#iDist{font-weight:700;font-size:17px;letter-spacing:-.02em}
+body.island #isl{display:flex}
+body.island[data-mode=nav] #isl{width:min(310px,calc(100% - 28px))}
+body.island[data-mode=nav] #isl>*{opacity:1}
+body.island #turn{top:58px;padding:9px 18px 10px}
+body.island #turn .trow{display:none}
+body.island #tText{font-size:17px;font-weight:600;margin:0}
 #tDist{font-size:30px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
 #tText{font-size:15px;font-weight:500;margin-top:3px}
 #tStreet{font-size:12px;opacity:.6;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -115,10 +135,10 @@ body.dark .shade{background:radial-gradient(circle,rgba(0,0,0,.6) 0,transparent 
 /* navegación: datos flotando directamente sobre el mapa */
 #navbar{position:fixed;left:20px;right:20px;bottom:calc(var(--sb) + 2px)}
 .nst{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.nst b{display:block;font-size:40px;font-weight:700;letter-spacing:-.045em;line-height:1}
-.nst span{display:block;font-size:14px;color:var(--mute);margin-top:4px;font-weight:500}
+.nst b{display:block;font-size:60px;font-weight:700;letter-spacing:-.05em;line-height:.95}
+.nst span{display:block;font-size:15px;color:var(--mute);margin-top:6px;font-weight:500}
 .nst .r{text-align:right}
-.nst .r b{font-size:24px;letter-spacing:-.03em}
+.nst .r b{font-size:30px;letter-spacing:-.035em}
 #win{position:relative;margin:16px -8px 0;border-radius:32px;overflow:hidden;--p:0%}
 .wfill{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--fill);transition:width 1s linear}
 /* borde líquido con una sola onda suave + una ola tenue que corre por dentro */
@@ -156,6 +176,9 @@ body.dark .shade{background:radial-gradient(circle,rgba(0,0,0,.6) 0,transparent 
 <div id="loading"><div><span class="spin"></span>Cargando mapa…</div></div>
 <div id="map"></div>
 <div id="blur"></div><div id="vig"></div>
+<div id="arrow"><i></i></div>
+<div id="tops"></div>
+<div id="isl"><span id="iIcon"></span><span id="iDist"></span></div>
 
 <!-- Inicio -->
 <button id="theme" class="round glass" aria-label="Cambiar modo día / noche"></button>
@@ -198,7 +221,7 @@ body.dark .shade{background:radial-gradient(circle,rgba(0,0,0,.6) 0,transparent 
 </div>
 
 <!-- Navegación -->
-<div id="turn" class="hide">
+<div id="turn" class="glass hide">
   <div class="trow"><span id="tIcon"></span><span id="tDist"></span></div>
   <div id="tText"></div>
   <div id="tStreet"></div>
@@ -248,6 +271,16 @@ let toastT;
 function toast(msg, ms = 3500) { const t = $('toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toastT); if (ms) toastT = setTimeout(() => t.classList.add('hide'), ms); }
 function store(k, v) { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
 
+/* ---------- ¿app instalada en un iPhone con Dynamic Island? ---------- */
+const params = new URLSearchParams(location.search);
+const standalone = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const insetTop = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;padding-top:env(safe-area-inset-top)';
+  document.body.appendChild(d); const v = parseFloat(getComputedStyle(d).paddingTop) || 0; d.remove(); return v; })();
+const island = params.has('island') || (standalone && insetTop >= 51);
+document.body.classList.toggle('standalone', standalone);
+document.body.classList.toggle('island', island);
+if (params.has('island') && insetTop < 51) document.documentElement.style.setProperty('--st', '59px');   // prueba en el PC
+
 /* ---------- estado ---------- */
 let mode = 'idle', following = true;
 let here = null, hasGPS = false, compass = null, gpsHeading = null;
@@ -267,6 +300,7 @@ function setMode(m) {
   $('arrived').classList.toggle('hide', m !== 'arrived');
   $('recenter').classList.add('hide');
   following = true;
+  applySky();
   if (m === 'nav') map.setPadding({top: innerHeight*0.36, bottom: 0, left: 0, right: 0});
   else if (m === 'idle') map.setPadding({top: 0, bottom: 90, left: 0, right: 0});
 }
@@ -274,69 +308,56 @@ function setMode(m) {
 /* ---------- mapa ---------- */
 const map = new maplibregl.Map({
   container: 'map', style: 'https://tiles.openfreemap.org/styles/positron',
-  center: BOGOTA, zoom: 18, pitch: 50, maxPitch: 75, attributionControl: false, dragRotate: true
+  center: BOGOTA, zoom: 18, pitch: 50, maxPitch: 80, maxZoom: 23, attributionControl: false, dragRotate: true
 });
-const shadeEl = document.createElement('div'); shadeEl.className = 'shade';
-const shade = new maplibregl.Marker({element: shadeEl, rotationAlignment: 'map', pitchAlignment: 'map'});
-/* ---------- flecha 3D: pieza extruida pegada al piso, bordes redondos, luz interior ---------- */
-function roundedArrow(scale, r) {
-  // contorno de la flecha (y = adelante) con las esquinas redondeadas
-  const P = [[0, 1], [0.64, -0.82], [0, -0.44], [-0.64, -0.82]].map(([x, y]) => [x * scale, y * scale]);
-  const s = new THREE.Shape(), n = P.length;
-  const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
-  const len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+/* ---------- flecha: UNA sola pieza de goma 3D, dibujada encima del mapa con tamaño fijo en pantalla ---------- */
+// Se dibuja en su propio lienzo pequeño, así nunca cambia de tamaño con el zoom.
+const ABOX = 120, ADIST = 8;
+const arrowBox = $('arrow');
+const aR = new THREE.WebGLRenderer({alpha: true, antialias: true});
+aR.setPixelRatio(Math.min(3, devicePixelRatio || 1)); aR.setSize(ABOX, ABOX); aR.setClearColor(0x000000, 0);
+arrowBox.appendChild(aR.domElement);
+const aScene = new THREE.Scene(), aCam = new THREE.PerspectiveCamera(26, 1, 0.1, 50);
+aCam.up.set(0, 0, 1);
+aScene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a3e, 1.15));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(-2, -3, 6); aScene.add(key);
+const rim = new THREE.DirectionalLight(0xffffff, 0.5); rim.position.set(3, 4, 2); aScene.add(rim);
+function arrowShape(r) {
+  // la misma silueta de flecha de siempre, con todas las esquinas redondeadas
+  const P = [[0, 1], [0.7, -0.84], [0, -0.42], [-0.7, -0.84]];
+  const s = new THREE.Shape(), n = P.length, lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   for (let i = 0; i < n; i++) {
-    const prev = P[(i + n - 1) % n], c = P[i], next = P[(i + 1) % n];
-    const a = lerp(c, prev, Math.min(0.45, r / len(c, prev))), b = lerp(c, next, Math.min(0.45, r / len(c, next)));
+    const pv = P[(i + n - 1) % n], c = P[i], nx = P[(i + 1) % n];
+    const a = lerp(c, pv, Math.min(0.42, r / Math.hypot(pv[0] - c[0], pv[1] - c[1])));
+    const b = lerp(c, nx, Math.min(0.42, r / Math.hypot(nx[0] - c[0], nx[1] - c[1])));
     if (i === 0) s.moveTo(a[0], a[1]); else s.lineTo(a[0], a[1]);
     s.quadraticCurveTo(c[0], c[1], b[0], b[1]);
   }
-  s.closePath();
   return s;
 }
-const arrow3d = {
-  id: 'arrow3d', type: 'custom', renderingMode: '3d',
-  onAdd(map, gl) {
-    this.camera = new THREE.Camera();
-    this.scene = new THREE.Scene();
-    this.scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-0.6, -1, 2.2); this.scene.add(sun);
-    const opt = {depth: 0.2, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.07, bevelSegments: 5, curveSegments: 10};
-    // carcasa: vidrio oscuro (de noche, claro) por donde se ve la luz de adentro
-    this.shell = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedArrow(1, 0.2), opt),
-      new THREE.MeshPhysicalMaterial({color: 0x0a0a0a, roughness: 0.25, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.6}));
-    // núcleo: una flecha más pequeña adentro que se ilumina y respira
-    this.core = new THREE.Mesh(new THREE.ExtrudeGeometry(roundedArrow(0.58, 0.12), {...opt, depth: 0.12, bevelThickness: 0.04, bevelSize: 0.04}),
-      new THREE.MeshBasicMaterial({color: 0xffffff}));
-    this.core.position.set(0, -0.06, 0.06);
-    this.shell.position.z = 0.07;                      // base apoyada en el piso
-    this.scene.add(this.core, this.shell);
-    this.renderer = new THREE.WebGLRenderer({canvas: map.getCanvas(), context: gl, antialias: true});
-    this.renderer.autoClear = false;
-  },
-  render(gl, args) {
-    if (!cur) return;
-    const matrix = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
-    const t = performance.now() / 1000, glow = 0.5 + 0.5 * Math.sin(t * 2.6);
-    // colores: de día negro con luz gris; de noche gris claro con luz blanca
-    this.shell.material.color.setHex(dark ? 0xc9ccd3 : 0x0a0a0a);
-    this.shell.material.opacity = dark ? 0.5 : 0.78;
-    const lo = dark ? [0.55, 0.57, 0.62] : [0.32, 0.33, 0.36], hi = dark ? [1, 1, 1] : [0.86, 0.87, 0.9];
-    this.core.material.color.setRGB(lo[0] + (hi[0] - lo[0]) * glow, lo[1] + (hi[1] - lo[1]) * glow, lo[2] + (hi[2] - lo[2]) * glow);
-    // tamaño constante en pantalla (~36 px de ancho de ala a ala)
-    const mpp = 40075016.686 * Math.cos(cur.p[1] * RAD) / (512 * Math.pow(2, map.getZoom()));
-    const meters = 30 * mpp;                           // ≈ 40 px de ancho, igual en cualquier zoom
-    const stretch = 1.3;                               // un poco alargada para que se lea bien inclinada (fijo)
-    const mc = maplibregl.MercatorCoordinate.fromLngLat(cur.p, 0), s = mc.meterInMercatorCoordinateUnits() * meters;
-    const l = new THREE.Matrix4().makeTranslation(mc.x, mc.y, mc.z)
-      .scale(new THREE.Vector3(s, -s, s)).multiply(new THREE.Matrix4().makeRotationZ(-cur.b * RAD))
-      .multiply(new THREE.Matrix4().makeScale(1, stretch, 1));
-    this.camera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(l);
-    this.renderer.resetState();
-    this.renderer.render(this.scene, this.camera);
-    map.triggerRepaint();
-  }
-};
+// extrusión "inflada": bisel grueso y suave = aspecto de goma
+const aGeo = new THREE.ExtrudeGeometry(arrowShape(0.2), {depth: 0.1, bevelEnabled: true, bevelThickness: 0.13, bevelSize: 0.11, bevelSegments: 10, curveSegments: 18});
+const aMat = new THREE.MeshStandardMaterial({color: 0x111113, roughness: 0.55, metalness: 0});
+const aMesh = new THREE.Mesh(aGeo, aMat);
+aMesh.position.z = 0.13;                                // apoyada en el piso
+const aPivot = new THREE.Group(); aPivot.add(aMesh); aScene.add(aPivot);
+function drawArrow(t) {
+  if (!cur || mode === 'search') { arrowBox.style.opacity = 0; return; }
+  const s = map.project(cur.p);
+  arrowBox.style.opacity = 1;
+  arrowBox.style.transform = `translate(${(s.x - ABOX / 2).toFixed(1)}px, ${(s.y - ABOX / 2).toFixed(1)}px)`;
+  // inclinación: sigue la del mapa, pero sin acostarse tanto que deje de leerse
+  const tilt = Math.min(56, Math.max(6, map.getPitch())) * RAD;
+  aCam.position.set(0, -ADIST * Math.sin(tilt), ADIST * Math.cos(tilt));
+  aCam.lookAt(0, 0, 0.12);
+  aPivot.rotation.z = -((cur.b - map.getBearing()) * RAD);
+  arrowBox.style.setProperty('--sq', Math.cos(tilt).toFixed(3));
+  // goma: de día negra, de noche gris claro, con un brillo que respira suave
+  const g = 0.5 + 0.5 * Math.sin(t / 1000 * 2.4);
+  aMat.color.setHex(dark ? 0xe6e7eb : 0x141416);
+  aMat.emissive.setRGB(...(dark ? [0.08 + 0.1 * g, 0.08 + 0.1 * g, 0.09 + 0.1 * g] : [0.03 + 0.07 * g, 0.03 + 0.07 * g, 0.035 + 0.07 * g]));
+  aR.render(aScene, aCam);
+}
 
 const destEl = document.createElement('div'); destEl.className = 'dest';
 const destMarker = new maplibregl.Marker({element: destEl});
@@ -344,25 +365,25 @@ const destMarker = new maplibregl.Marker({element: destEl});
 /* ---------- estilo del mapa: sin nombres, calles detalladas, edificios de vidrio ---------- */
 const TH = {
   light: {bg: '#dcdde1', water: '#cdd0d5', park: '#d4d6da', road: '#ffffff', casing: '#c6c9cf', path: '#c6c9cf',
-    bld: '#ffffff', bldOp: 0.28, walk: '#ebecef', curb: '#a3a7af', route: '#0a0a0a', routeCase: '#ffffff', done: '#b3b5ba', glow: '#000000', glowOp: 0.12},
+    bld: '#ffffff', bldOp: 0.28, walk: '#ebecef', curb: '#a3a7af', mark: '#c3c6cc', route: '#0a0a0a', routeCase: '#ffffff', done: '#b3b5ba', glow: '#000000', glowOp: 0.12},
   dark: {bg: '#0a0a0c', water: '#121317', park: '#0e0f12', road: '#34363d', casing: '#1b1c20', path: '#25272c',
-    bld: '#d8dce6', bldOp: 0.12, walk: '#18191d', curb: '#43464e', route: '#ffffff', routeCase: '#0a0a0c', done: '#38393e', glow: '#ffffff', glowOp: 0.3}
+    bld: '#d8dce6', bldOp: 0.12, walk: '#18191d', curb: '#43464e', mark: '#55585f', route: '#ffffff', routeCase: '#0a0a0c', done: '#38393e', glow: '#ffffff', glowOp: 0.3}
 };
 const MOON = '<svg width="19" height="19" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const SUN = '<svg width="21" height="21" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let dark = store('rumbo.dark');
 if (dark === null) { const h = new Date().getHours(); dark = h >= 18 || h < 6; }   // de noche, modo noche automático
 let routeFrac = 0, styled = false;
-const W = (...stops) => ['interpolate', ['exponential', 1.6], ['zoom'], ...stops];
+// ancho en metros → píxeles en cada zoom (teselas de 512 px, latitud de Bogotá)
+const K = 78019;
+const Wm = (m, min = 0.5) => ['interpolate', ['exponential', 2], ['zoom'], 10, min, 15, Math.max(min, m * 2 ** 15 / K), 23, m * 2 ** 23 / K];
+const ROAD = {minor: 7, major: 11, motor: 18, path: 1.8, walk: 2.6};
 const WIDTH = {
-  highway_minor: W(12, 0.5, 14, 1.6, 16, 5, 18, 15, 20, 46), road_pier: W(12, 0.5, 14, 1.6, 16, 5, 18, 15, 20, 46),
-  highway_path: W(14, 0.4, 16, 1.2, 18, 3, 20, 8),
-  highway_major_inner: W(10, 0.8, 13, 2, 16, 9, 18, 24, 20, 70), highway_major_subtle: W(10, 0.8, 13, 2, 16, 9, 18, 24, 20, 70),
-  highway_major_casing: W(10, 1.4, 13, 3.2, 16, 12, 18, 29, 20, 80),
-  highway_motorway_inner: W(8, 1, 12, 3, 16, 12, 18, 30, 20, 85), highway_motorway_subtle: W(8, 1, 12, 3, 16, 12, 18, 30, 20, 85),
-  highway_motorway_bridge_inner: W(8, 1, 12, 3, 16, 12, 18, 30, 20, 85), tunnel_motorway_inner: W(8, 1, 12, 3, 16, 12, 18, 30, 20, 85),
-  highway_motorway_casing: W(8, 1.6, 12, 4.5, 16, 15, 18, 35, 20, 95), highway_motorway_bridge_casing: W(8, 1.6, 12, 4.5, 16, 15, 18, 35, 20, 95),
-  tunnel_motorway_casing: W(8, 1.6, 12, 4.5, 16, 15, 18, 35, 20, 95)
+  highway_minor: Wm(ROAD.minor), road_pier: Wm(ROAD.minor), highway_path: Wm(ROAD.path, 0.4),
+  highway_major_inner: Wm(ROAD.major, 0.8), highway_major_subtle: Wm(ROAD.major, 0.8), highway_major_casing: Wm(ROAD.major + 1.2, 1.4),
+  highway_motorway_inner: Wm(ROAD.motor, 1), highway_motorway_subtle: Wm(ROAD.motor, 1), highway_motorway_bridge_inner: Wm(ROAD.motor, 1),
+  tunnel_motorway_inner: Wm(ROAD.motor, 1), highway_motorway_casing: Wm(ROAD.motor + 1.6, 1.6), highway_motorway_bridge_casing: Wm(ROAD.motor + 1.6, 1.6),
+  tunnel_motorway_casing: Wm(ROAD.motor + 1.6, 1.6)
 };
 function styleMap() {
   // fuera todo lo que distrae: nombres, bordes, trenes, aeropuertos, edificios planos
@@ -371,17 +392,18 @@ function styleMap() {
   Object.entries(WIDTH).forEach(([id, w]) => map.getLayer(id) && map.setPaintProperty(id, 'line-width', w));
   // andenes: una franja a cada lado de la calle + bordillo y línea de fachada (solo de cerca)
   const layers = map.getStyle().layers, firstRoad = layers.find(l => /^(tunnel_|highway_)/.test(l.id))?.id;
-  const WALK = [
-    ['highway_minor', W(16, 5, 18, 15, 20, 46), W(16, 0.7, 18, 4.5, 20, 14), W(16, 6.4, 18, 24, 20, 74)],
-    ['highway_major_inner', W(16, 9, 18, 24, 20, 70), W(16, 1, 18, 6, 20, 18), W(16, 11, 18, 36, 20, 106)]
-  ];
-  WALK.forEach(([id, road, walk, outer]) => {
+  const WALK = [['highway_minor', ROAD.minor], ['highway_major_inner', ROAD.major]];
+  WALK.forEach(([id, road]) => {
     const src = layers.find(l => l.id === id); if (!src) return;
     const base = {type: 'line', source: src.source, 'source-layer': src['source-layer'], minzoom: 16, layout: {'line-join': 'round'}};
     if (src.filter) base.filter = src.filter;
-    map.addLayer({...base, id: 'walk_' + id, paint: {'line-width': walk, 'line-gap-width': road}}, firstRoad);
-    map.addLayer({...base, id: 'curb_' + id, paint: {'line-width': 1.3, 'line-gap-width': road}}, firstRoad);
-    map.addLayer({...base, id: 'edge_' + id, paint: {'line-width': 0.6, 'line-gap-width': outer}}, firstRoad);
+    // andén a cada lado, bordillo, línea de fachada
+    map.addLayer({...base, id: 'walk_' + id, paint: {'line-width': Wm(ROAD.walk, 0), 'line-gap-width': Wm(road)}}, firstRoad);
+    map.addLayer({...base, id: 'curb_' + id, paint: {'line-width': Wm(0.2, 0.6), 'line-gap-width': Wm(road)}}, firstRoad);
+    map.addLayer({...base, id: 'edge_' + id, paint: {'line-width': Wm(0.12, 0.4), 'line-gap-width': Wm(road + 2 * ROAD.walk)}}, firstRoad);
+    // línea central discontinua (carriles), solo de cerca
+    map.addLayer({...base, id: 'mark_' + id, minzoom: id === 'highway_minor' ? 18 : 17, layout: {'line-join': 'round'},
+      paint: {'line-width': Wm(0.16, 0.5), 'line-dasharray': [14, 18]}});
   });
   // edificios 3D translúcidos y más bajitos (geometría más suave)
   map.addLayer({id: 'b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
@@ -390,13 +412,9 @@ function styleMap() {
   // ruta: brillo suave + borde + línea (lo recorrido se apaga)
   map.addSource('route', {type: 'geojson', lineMetrics: true, data: {type: 'FeatureCollection', features: []}});
   const lay = {'line-join': 'round', 'line-cap': 'round'};
-  map.addLayer({id: 'route-glow', type: 'line', source: 'route', layout: lay,
-    paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 12, 10, 18, 34], 'line-blur': ['interpolate', ['linear'], ['zoom'], 12, 6, 18, 18]}});
-  map.addLayer({id: 'route-case', type: 'line', source: 'route', layout: lay,
-    paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 12, 6, 18, 19]}});
-  map.addLayer({id: 'route-line', type: 'line', source: 'route', layout: lay,
-    paint: {'line-width': ['interpolate', ['linear'], ['zoom'], 12, 3.5, 18, 12]}});
-  map.addLayer(arrow3d);
+  map.addLayer({id: 'route-glow', type: 'line', source: 'route', layout: lay, paint: {'line-width': Wm(2.6, 10), 'line-blur': Wm(1.3, 6)}});
+  map.addLayer({id: 'route-case', type: 'line', source: 'route', layout: lay, paint: {'line-width': Wm(1.3, 6)}});
+  map.addLayer({id: 'route-line', type: 'line', source: 'route', layout: lay, paint: {'line-width': Wm(0.8, 4)}});
   styled = true;
 }
 function paintRoute() {
@@ -420,6 +438,7 @@ function applyTheme() {
     else if (id === 'water') map.setPaintProperty(id, 'fill-color', t.water);
     else if (l.type === 'fill' && id.startsWith('road')) map.setPaintProperty(id, 'fill-color', t.road);
     else if (id.startsWith('walk_')) map.setPaintProperty(id, 'line-color', t.walk);
+    else if (id.startsWith('mark_')) map.setPaintProperty(id, 'line-color', t.mark);
     else if (id.startsWith('curb_') || id.startsWith('edge_')) { map.setPaintProperty(id, 'line-color', t.curb); map.setPaintProperty(id, 'line-opacity', id.startsWith('edge_') ? 0.55 : 1); }
     else if (l.type === 'line' && !id.startsWith('route')) {
       map.setPaintProperty(id, 'line-color', id.includes('casing') ? t.casing : id === 'highway_path' ? t.path : t.road);
@@ -429,9 +448,14 @@ function applyTheme() {
   map.setPaintProperty('b3d', 'fill-extrusion-color', t.bld);
   map.setPaintProperty('b3d', 'fill-extrusion-opacity', t.bldOp);
   // niebla en el horizonte: lo lejano se desvanece
-  try { map.setSky({'sky-color': t.bg, 'horizon-color': t.bg, 'fog-color': t.bg, 'fog-ground-blend': 0.88,
-    'horizon-fog-blend': 0.5, 'sky-horizon-blend': 1, 'atmosphere-blend': 0}); } catch (e) {}
+  applySky();
   paintRoute();
+}
+function applySky() {
+  if (!styled) return;
+  const t = TH[dark ? 'dark' : 'light'], nav = mode === 'nav';
+  try { map.setSky({'sky-color': t.bg, 'horizon-color': t.bg, 'fog-color': t.bg, 'fog-ground-blend': nav ? 0.45 : 0.88,
+    'horizon-fog-blend': nav ? 0.9 : 0.5, 'sky-horizon-blend': 1, 'atmosphere-blend': 0}); } catch (e) {}
 }
 $('theme').onclick = () => { dark = !dark; store('rumbo.dark', dark); applyTheme(); };
 applyTheme();
@@ -462,26 +486,35 @@ map.on('contextmenu', e => {
 
 /* ---------- animación suave de la flecha y la cámara ---------- */
 let cur = null, from = null, tgt = null, t0 = 0, needCam = false, alongFrom = 0, alongTo = 0, lastPaint = 0;
+// cámara al navegar: ~8 m de altura, ~30 m detrás de ti, mirando hacia adelante
+const NAV_CAM = {pitch: 75, zoom: 21.6};
 function moveTo(p, b) {
-  if (!cur) { cur = {p, b}; shade.setLngLat(p).addTo(map); }
+  if (!cur) cur = {p, b};
   from = {p: cur.p, b: cur.b}; tgt = {p, b}; t0 = performance.now();
 }
+const turnTo = (a, b, f) => (a + (((b - a + 540) % 360) - 180) * f + 360) % 360;
 function frame(t) {
   requestAnimationFrame(frame);
-  if (!tgt) return;
-  const k = Math.min(1, (t - t0) / 1000);
-  const p = [from.p[0] + (tgt.p[0] - from.p[0]) * k, from.p[1] + (tgt.p[1] - from.p[1]) * k];
-  const db = ((tgt.b - from.b + 540) % 360) - 180, b = (from.b + db * k + 360) % 360;
+  if (!cur) return;
+  let k = 1, p = cur.p, b = cur.b;
+  if (tgt) {
+    k = Math.min(1, (t - t0) / 1000);
+    p = [from.p[0] + (tgt.p[0] - from.p[0]) * k, from.p[1] + (tgt.p[1] - from.p[1]) * k];
+    b = turnTo(from.b, tgt.b, k);
+  }
+  // sin navegar, la flecha apunta a donde mira el celular (brújula), girando suave
+  if (mode !== 'nav' && compass != null && !sim) b = turnTo(cur.b, compass, 0.12);
   cur = {p, b};
-  shade.setLngLat(p);
   // la línea recorrida avanza al mismo ritmo que la flecha
-  if (mode === 'nav' && route && t - lastPaint > 110) {
+  if (mode === 'nav' && route && tgt && t - lastPaint > 110) {
     lastPaint = t; routeFrac = (alongFrom + (alongTo - alongFrom) * k) / route.total; paintRoute();
   }
-  if (!following) return;
-  if (mode === 'nav' && (k < 1 || needCam)) { map.jumpTo({center: p, bearing: b, pitch: 70, zoom: 18.9}); needCam = false; }
-  else if (mode === 'idle' && k < 1) map.jumpTo({center: p});
+  if (following && tgt) {
+    if (mode === 'nav' && (k < 1 || needCam)) { map.jumpTo({center: p, bearing: b, ...NAV_CAM}); needCam = false; }
+    else if (mode === 'idle' && k < 1) map.jumpTo({center: p});
+  }
   if (k >= 1 && mode !== 'nav') tgt = null;
+  drawArrow(t);
 }
 requestAnimationFrame(frame);
 
@@ -504,9 +537,11 @@ function noGPS() {
   here = BOGOTA.slice(); moveTo(here, 0); map.jumpTo({center: here, zoom: 18});
   toast('Sin GPS aquí: el punto de partida es la Plaza de Bolívar. En tu iPhone usará tu ubicación real.', 6000);
 }
+let compassOn = false;
 function askCompass() {
   const D = window.DeviceOrientationEvent;
-  const listen = () => addEventListener('deviceorientation', e => {
+  if (compassOn || !D) return;
+  const listen = () => { if (compassOn) return; compassOn = true; addEventListener('deviceorientation', e => {
     let h = null;
     if (e.webkitCompassHeading != null) h = e.webkitCompassHeading;
     else if (e.absolute && e.alpha != null) h = (360 - e.alpha) % 360;
@@ -514,10 +549,9 @@ function askCompass() {
     if (compass == null) compass = h;
     const d = ((h - compass + 540) % 360) - 180;
     if (Math.abs(d) > 2) compass = (compass + d * 0.12 + 360) % 360;   // filtro suave: sin temblores
-    if (mode === 'idle' && cur && !sim) cur.b = compass;
-  });
+  }); };
   if (D && typeof D.requestPermission === 'function') D.requestPermission().then(s => s === 'granted' && listen()).catch(() => {});
-  else if (D) listen();
+  else listen();
 }
 
 function onFix(p, acc = 10, speed = 0) {
@@ -615,8 +649,12 @@ function progress(s, p, acc) {
   // próxima indicación importante
   const next = route.steps.find((x, i) => i > 0 && x.at > s.along + 2 && !trivial(x.st)) || route.steps[route.steps.length - 1];
   const ins = say(next.st);
-  $('tIcon').innerHTML = svgIcon(ins.icon);
-  $('tDist').textContent = fmtD(Math.max(0, next.at - s.along));
+  const dTxt = fmtD(Math.max(0, next.at - s.along));
+  if ($('tIcon').dataset.k !== ins.icon) {
+    $('tIcon').innerHTML = svgIcon(ins.icon); $('tIcon').dataset.k = ins.icon;
+    $('iIcon').innerHTML = svgIcon(ins.icon).replace('width="40" height="40"', 'width="24" height="24"');
+  }
+  $('tDist').textContent = dTxt; $('iDist').textContent = dTxt;
   $('tText').textContent = rerouting ? 'Recalculando ruta…' : ins.txt;
   $('tStreet').textContent = next.st.maneuver.type === 'arrive' ? (dest.name || '') : (next.st.name ? 'por ' + next.st.name : '');
   // barra inferior
