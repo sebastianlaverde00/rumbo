@@ -211,7 +211,7 @@ body.island #topstack{top:111px}
     ¿A dónde vas?
   </button>
 </div>
-<div id="credit" class="credit">Rumbo v8 · © OpenStreetMap · OpenFreeMap</div>
+<div id="credit" class="credit">Rumbo v9 · © OpenStreetMap · OpenFreeMap</div>
 
 <!-- Búsqueda -->
 <div id="search" class="hide">
@@ -385,7 +385,7 @@ function drawArrow(t) {
 }
 
 /* ---------- tráfico: pocos coches 3D por las calzadas, siempre a un lado de tu ruta (solo al navegar) ---------- */
-const CAR_MAX = 14, CAR_RADIUS = 3000;                    // máximo de coches y radio alrededor de ti (3 km)
+const CAR_MAX = 12, CAR_RADIUS = 3000;                    // máximo de coches y radio alrededor de ti (3 km)
 const CAR_CLASS = ['minor', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
 const LANE = {minor: 1.5, tertiary: 2.1, secondary: 2.4, primary: 2.8, trunk: 3.3, motorway: 3.8};
 const SPEED = {minor: 7, tertiary: 9, secondary: 10, primary: 11, trunk: 13, motorway: 15};
@@ -454,16 +454,20 @@ const traffic = {
   makeCar() {
     const g = new THREE.Group(), G = this.geo, M = this.mat;
     g.scale.setScalar(0.86);                          // ~3,8 m de largo: proporción real frente a edificios y calles
-    const sh = new THREE.Mesh(G.shadow, M.shadow); sh.position.z = 0.03; g.add(sh);
-    g.add(new THREE.Mesh(G.body, M.body), new THREE.Mesh(G.glass, M.glass));
+    // materiales propios de cada coche, para que pueda aparecer y desaparecer suave (transparencia)
+    const mats = {};
+    Object.entries(M).forEach(([k, m]) => { mats[k] = m.clone(); mats[k].transparent = true; mats[k].opacity = 0; });
+    const sh = new THREE.Mesh(G.shadow, mats.shadow); sh.position.z = 0.03; g.add(sh);
+    g.add(new THREE.Mesh(G.body, mats.body), new THREE.Mesh(G.glass, mats.glass));
     [[0.8, 1.38], [-0.8, 1.38], [0.8, -1.4], [-0.8, -1.4]].forEach(([x, y]) => {
-      const w = new THREE.Mesh(G.wheel, M.wheel); w.position.set(x, y, 0.34); g.add(w);
-      const h = new THREE.Mesh(G.hub, M.hub); h.position.set(x * 1.01, y, 0.34); g.add(h);
+      const w = new THREE.Mesh(G.wheel, mats.wheel); w.position.set(x, y, 0.34); g.add(w);
+      const h = new THREE.Mesh(G.hub, mats.hub); h.position.set(x * 1.01, y, 0.34); g.add(h);
     });
     [0.6, -0.6].forEach(x => {
-      const f = new THREE.Mesh(G.lamp, M.front); f.position.set(x, 2.2, 0.58); g.add(f);
-      const r = new THREE.Mesh(G.lamp, M.back); r.position.set(x, -2.27, 0.66); g.add(r);
+      const f = new THREE.Mesh(G.lamp, mats.front); f.position.set(x, 2.2, 0.58); g.add(f);
+      const r = new THREE.Mesh(G.lamp, mats.back); r.position.set(x, -2.27, 0.66); g.add(r);
     });
+    g.userData.mats = mats;
     this.scene.add(g);
     return g;
   },
@@ -479,57 +483,78 @@ const traffic = {
     const kx = Math.cos(p[1] * RAD) * R * RAD, ky = R * RAD;
     return {h, p: [p[0] + car.lane * Math.cos(h) / kx, p[1] - car.lane * Math.sin(h) / ky]};
   },
+  // ¿el coche va en tu mismo sentido?
+  sameDir(car) { const a = this.pos(car, car.along), b = this.pos(car, car.along + 10); return Math.abs(((bearing(a, b) - cur.b + 540) % 360) - 180) < 60; },
   spawn() {
     if (!cur) return;
     const feats = map.querySourceFeatures('openmaptiles', {sourceLayer: 'transportation', filter: ['in', ['get', 'class'], ['literal', CAR_CLASS]]});
     const near = [];
     feats.forEach(f => {
       const g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-      // calles que tienes al frente y a la vista (hasta ~280 m)
-      lines.forEach(c => {
-        if (c.length < 2) return;
-        const k = c.findIndex(p => { const d = dist(p, cur.p); return d > 15 && d < 280 && Math.abs(((bearing(cur.p, p) - cur.b + 540) % 360) - 180) < 55; });
-        if (k >= 0) near.push({c, k, props: f.properties});
-      });
+      // calles cercanas (que pasan a menos de ~180 m de ti)
+      lines.forEach(c => { if (c.length > 1 && c.some(p => dist(p, cur.p) < 180)) near.push({c, props: f.properties}); });
     });
-    for (let tries = 0; tries < 6 && near.length; tries++) {
+    const same = this.cars.filter(c => c.same).length, opp = this.cars.length - same;
+    for (let tries = 0; tries < 8 && near.length; tries++) {
       const pick = near[Math.floor(Math.random() * near.length)], cls = pick.props.class, ow = +pick.props.oneway || 0;
-      const c = pick.c.slice(), rev = ow === -1 || (!ow && Math.random() < 0.5); if (rev) c.reverse();
-      const cum = [0]; for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + dist(c[i - 1], c[i]));
-      const len = cum[cum.length - 1]; if (len < 40) continue;
-      const seen = cum[rev ? c.length - 1 - pick.k : pick.k];          // punto de esa calle que está a la vista
+      let c = pick.c.slice();
+      if (ow === -1) c.reverse();
+      const cum0 = () => { const q = [0]; for (let i = 1; i < c.length; i++) q.push(q[i - 1] + dist(c[i - 1], c[i])); return q; };
+      let cum = cum0(); const len = cum[cum.length - 1]; if (len < 60) continue;
+      // doble sentido: preferimos coches que vienen de frente (más inmersivo), sin abusar de ninguno de los dos
+      if (!ow) {
+        const probe = {c, cum, len, along: 0, lane: 0};
+        let u = 0, ud = 1e9; for (let d = 0; d <= len; d += 5) { const dd = dist(this.pos(probe, d), cur.p); if (dd < ud) { ud = dd; u = d; } }
+        probe.along = u;
+        const isSame = this.sameDir(probe), wantOpp = opp <= same ? Math.random() < 0.75 : Math.random() < 0.4;
+        if (isSame === wantOpp) { c.reverse(); cum = cum0(); }
+      }
+      const car = {c, cum, len, along: 0, speed: SPEED[cls] * (0.8 + Math.random() * 0.4), age: 0, fade: 0, out: false, prevD: null};
       // carril: doble sentido → carril derecho; un sentido → un lado. Nunca encima de la línea de tu ruta
-      const lane = (ow ? (Math.random() < 0.5 ? -1 : 1) : 1) * Math.max(LANE[cls], CLEAR + 0.3);
-      const car = {c, cum, len, along: Math.max(0, seen - 30 - Math.random() * 40), speed: SPEED[cls] * (0.8 + Math.random() * 0.4), lane};
+      car.lane = (ow ? (Math.random() < 0.5 ? -1 : 1) : 1) * Math.max(LANE[cls], CLEAR + 0.3);
+      // nace "aguas arriba" (110–220 m antes de pasar junto a ti): de frente llega desde lejos, en tu sentido entra por detrás
+      let u = 0, ud = 1e9; for (let d = 0; d <= len; d += 5) { const dd = dist(this.pos(car, d), cur.p); if (dd < ud) { ud = dd; u = d; } }
+      car.along = Math.max(0, u - (110 + Math.random() * 110));
+      car.same = this.sameDir(car);
+      if (car.same) car.speed = Math.max(car.speed, MODES[tmode].sim * 1.6 + 2);
+      if (car.same && same >= 3) continue;                  // pocos en tu mismo sentido
+      if (len - car.along < 50) continue;
       // descarta calles que cruzan tu ruta (el coche pasaría por encima de la línea)
       let ok = true;
       for (let d = car.along; d < len && ok; d += 6) if (routeGap(this.place(car, d).p) < CLEAR) ok = false;
       if (!ok) continue;
       car.obj = this.makeCar();
       this.cars.push(car);
-      return;
+      return true;
     }
   },
   render(gl, args) {
     const now = performance.now(), dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now;
     const on = mode === 'nav' && map.getZoom() > 17;
     if (!on) { if (this.cars.length) this.clear(); return; }
-    if (now > this.nextSpawn && this.cars.length < CAR_MAX) { this.spawn(); this.nextSpawn = now + 350 + Math.random() * 650; }
+    // aparición aleatoria pero espaciada (como el tráfico real): en promedio uno cada ~2 s, nunca dos casi juntos
+    if (now > this.nextSpawn && this.cars.length < CAR_MAX) {
+      this.spawn();
+      this.nextSpawn = now + 900 + -Math.log(1 - Math.random()) * 1300;
+    }
     // colores monocromo (día: gris claro; noche: gris oscuro con luces blancas)
-    const M = this.mat;
-    M.body.color.setHex(dark ? 0x3b3d43 : 0xe4e5e9); M.glass.color.setHex(dark ? 0x0e0f12 : 0x55585f);
-    M.front.color.setHex(dark ? 0xffffff : 0xf7f7f7); M.back.color.setHex(dark ? 0x8e9096 : 0x4a4c52);
+    const col = {body: dark ? 0x3b3d43 : 0xe4e5e9, glass: dark ? 0x0e0f12 : 0x55585f, front: dark ? 0xffffff : 0xf7f7f7, back: dark ? 0x8e9096 : 0x4a4c52};
     const o = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter(), 0), s = o.meterInMercatorCoordinateUnits();
     this.cars = this.cars.filter(car => {
-      car.along += car.speed * dt;
+      car.along += car.speed * dt; car.age += dt;
       const {p, h} = this.place(car, car.along);
-      // fuera: al final de su calle, más allá de 3 km, o si ya quedó atrás tuyo (libera el cupo para uno que sí veas)
-      const dd = cur ? dist(p, cur.p) : 0, behind = cur && dd > 70 && Math.abs(((bearing(cur.p, p) - cur.b + 540) % 360) - 180) > 100;
-      if (car.along >= car.len || dd > CAR_RADIUS || behind) { this.scene.remove(car.obj); return false; }
+      const dd = cur ? dist(p, cur.p) : 0, behind = cur && dd > 45 && Math.abs(((bearing(cur.p, p) - cur.b + 540) % 360) - 180) > 100;
+      // se va con suavidad: al acercarse al final de su tramo, al quedar atrás tuyo o a más de 3 km
+      // "atrás" solo cuenta si ya te pasó y se está alejando (los que vienen por detrás a adelantarte sí se quedan)
+      const leaving = behind && car.prevD != null && dd > car.prevD; car.prevD = dd;
+      if (car.len - car.along < 25 || leaving || dd > CAR_RADIUS || (route && routeGap(p) < CLEAR - 0.4)) car.out = true;
+      car.fade = Math.max(0, Math.min(1, car.fade + (car.out ? -dt / 0.9 : dt / 1.1)));
+      if (car.out && car.fade <= 0) { this.scene.remove(car.obj); return false; }
       const m = maplibregl.MercatorCoordinate.fromLngLat(p, 0);
       car.obj.position.set((m.x - o.x) / s, -(m.y - o.y) / s, 0); car.obj.rotation.z = -h;
-      // si la ruta cambió (se recalculó) y el coche quedó encima, se esconde
-      car.obj.visible = !route || routeGap(p) >= CLEAR - 0.4;
+      const mats = car.obj.userData.mats;
+      Object.entries(col).forEach(([k, v]) => mats[k].color.setHex(v));
+      Object.values(mats).forEach(mt => { mt.opacity = car.fade; mt.depthWrite = car.fade > 0.95; });
       return true;
     });
     const matrix = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
@@ -690,7 +715,9 @@ map.on('contextmenu', e => {
 });
 
 /* ---------- animación suave de la flecha y la cámara ---------- */
-let cur = null, from = null, tgt = null, t0 = 0, needCam = false, alongFrom = 0, alongTo = 0, lastPaint = 0;
+let cur = null, from = null, tgt = null, t0 = 0, needCam = false, lastPaint = 0;
+// navegando sobre la ruta: la flecha avanza por la LÍNEA (no en recta entre puntos GPS) y la vista gira con ella
+let onRoute = false, aFrom = 0, aTo = 0, aNow = 0, aT0 = 0, navB = null, lastT = 0;
 // cámara al navegar: ~8 m de altura, ~30 m detrás de ti, mirando hacia adelante
 const NAV_CAM = {pitch: 75, zoom: 21.6};
 function moveTo(p, b) {
@@ -700,7 +727,23 @@ function moveTo(p, b) {
 const turnTo = (a, b, f) => (a + (((b - a + 540) % 360) - 180) * f + 360) % 360;
 function frame(t) {
   requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (t - (lastT || t)) / 1000); lastT = t;
   if (!cur) return;
+  if (mode === 'nav' && route && onRoute) {
+    // avance continuo por la ruta (sigue un poquito entre señales para no frenar)
+    const k = Math.min(1.2, (t - aT0) / 1000);
+    aNow = Math.min(route.total, aFrom + (aTo - aFrom) * k);
+    const p = pointAt(aNow);
+    // dirección = tangente de la ruta justo donde vas; en curvas cambia poco a poco
+    const tang = bearing(pointAt(aNow - 4), pointAt(aNow + 8));
+    navB = navB == null ? tang : turnTo(navB, tang, 1 - Math.exp(-dt * 6));
+    cur = {p, b: navB};
+    if (t - lastPaint > 110) { lastPaint = t; routeFrac = aNow / route.total; paintRoute(); }
+    // la cámara usa exactamente la misma posición y giro que la flecha: giran juntas
+    if (following) map.jumpTo({center: p, bearing: navB, ...NAV_CAM});
+    drawArrow(t);
+    return;
+  }
   let k = 1, p = cur.p, b = cur.b;
   if (tgt) {
     k = Math.min(1, (t - t0) / 1000);
@@ -710,10 +753,6 @@ function frame(t) {
   // sin navegar, la flecha apunta a donde mira el celular (brújula), girando suave
   if (mode !== 'nav' && compass != null && !sim) b = turnTo(cur.b, compass, 0.12);
   cur = {p, b};
-  // la línea recorrida avanza al mismo ritmo que la flecha
-  if (mode === 'nav' && route && tgt && t - lastPaint > 110) {
-    lastPaint = t; routeFrac = (alongFrom + (alongTo - alongFrom) * k) / route.total; paintRoute();
-  }
   if (following && tgt) {
     if (mode === 'nav' && (k < 1 || needCam)) { map.jumpTo({center: p, bearing: b, ...NAV_CAM}); needCam = false; }
     else if (mode === 'idle' && k < 1) map.jumpTo({center: p});
@@ -767,8 +806,14 @@ function onFix(p, acc = 10, speed = 0) {
   let b = cur ? cur.b : 0, show = p;
   if (mode === 'nav' && route) {
     const s = snap(p);
-    if (s.d < 25) { show = s.pt; b = bearing(s.pt, pointAt(s.along + 18)); }
-    else if (gpsHeading != null) b = gpsHeading;
+    if (s.d < 25) {
+      // nuevo tramo de animación: desde donde va la flecha hasta el punto de la ruta de esta señal
+      const start = onRoute ? aNow : s.along;
+      onRoute = true; aFrom = start; aTo = Math.max(s.along, start); aT0 = performance.now();
+      show = s.pt; b = navB ?? bearing(s.pt, pointAt(s.along + 8));
+    } else {
+      onRoute = false; if (gpsHeading != null) b = gpsHeading;
+    }
     progress(s, p, acc);
   } else if (compass != null) b = compass;
   else if (gpsHeading != null) b = gpsHeading;
@@ -868,7 +913,6 @@ function progress(s, p, acc) {
   const remaining = Math.max(0, route.total - s.along);
   const total = traveled + remaining, frac = total ? traveled / total : 0;
   // línea: lo recorrido en gris, lo que falta en negro
-  alongFrom = route.total * routeFrac; alongTo = s.along;
   // próxima indicación importante
   const next = route.steps.find((x, i) => i > 0 && x.at > s.along + 2 && !trivial(x.st)) || route.steps[route.steps.length - 1];
   const ins = say(next.st);
@@ -934,7 +978,7 @@ async function loadRoute(o, d) {
   const M = MODES[tmode];
   if (M.kmh) route.speed = M.kmh / 3.6; else if (M.factor) route.speed /= M.factor;
   map.getSource('route').setData({type: 'Feature', geometry: r.routes[0].geometry});
-  routeFrac = 0; alongFrom = alongTo = 0; paintRoute();
+  routeFrac = 0; onRoute = false; paintRoute();
   return route;
 }
 
@@ -976,7 +1020,7 @@ function clearRoute() {
 async function startNav(simulate) {
   if (!route) return;
   askCompass();
-  traveled = 0; offCount = 0; snapIdx = 0; tripStart = Date.now(); lastFix = null;
+  traveled = 0; offCount = 0; snapIdx = 0; tripStart = Date.now(); lastFix = null; onRoute = false; navB = null;
   try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
   setMode('nav');
   if (simulate) {
@@ -987,6 +1031,7 @@ async function startNav(simulate) {
   } else if (here) onFix(here, 10, 0);
 }
 function stopNav() {
+  onRoute = false; navB = null;
   try { wake && wake.release(); } catch (e) {} wake = null;
   clearRoute(); dest = null; setMode('idle'); tgt = null;
   if (here) { moveTo(here, compass ?? 0); map.easeTo({center: here, zoom: 18, pitch: 50, bearing: 0, duration: 800}); }
