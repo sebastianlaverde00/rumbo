@@ -62,6 +62,7 @@ body.dark #arrow i{background:radial-gradient(circle,rgba(0,0,0,.7) 0,transparen
 .glass{background:var(--glass);-webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.04);backdrop-filter:blur(18px) saturate(190%) brightness(1.04);
   border:1px solid var(--glassB);box-shadow:inset 0 1px 0 var(--glassB),0 10px 34px var(--glassS)}
 .float{text-shadow:0 0 14px var(--halo),0 0 4px var(--halo)}
+body.dark .float{text-shadow:none}
 
 .sheet{position:fixed;left:12px;right:12px;bottom:calc(var(--sb) + 4px);border-radius:28px;padding:16px}
 .pill{display:flex;align-items:center;gap:12px;width:100%;height:56px;padding:0 20px;border-radius:28px;color:var(--mute);font-size:17px;text-align:left}
@@ -124,9 +125,9 @@ body.dark #arrow i{background:radial-gradient(circle,rgba(0,0,0,.7) 0,transparen
 .trow{display:flex;align-items:center;gap:10px}
 #tIcon{display:grid;place-items:center}
 #tIcon svg{stroke:var(--ink)}
-#eta{border-radius:18px;padding:7px 15px;font-size:14px;font-weight:500;color:var(--ink);background:var(--glass2);white-space:nowrap}
+#eta{font-size:18px;font-weight:500;color:var(--ink);white-space:nowrap;padding:2px 4px}
 #eta b{font-weight:700}
-#eta span{color:var(--mute)}
+#eta span{color:var(--mute);font-size:16px}
 /* Dynamic Island: UNA sola pieza. Arriba, a los lados de la cámara: flecha y metros. Debajo: la instrucción */
 #isl{position:fixed;top:11px;left:50%;transform:translateX(-50%);height:37px;width:126px;border-radius:19px;background:#000;color:#fff;
   display:none;flex-direction:column;align-items:center;z-index:8;overflow:hidden;
@@ -153,7 +154,8 @@ body.island #topstack{top:111px}
 .nst b{display:block;font-size:60px;font-weight:700;letter-spacing:-.05em;line-height:.95}
 .nst span{display:block;font-size:15px;color:var(--mute);margin-top:6px;font-weight:500}
 .nst .r{text-align:right}
-.nst .r b{font-size:30px;letter-spacing:-.035em}
+.nst .r b{font-size:30px;letter-spacing:-.035em;line-height:1}
+.nst .r span{margin-top:4px;font-size:13px}
 #win{position:relative;margin:16px -8px 0;border-radius:32px;overflow:hidden;--p:0%}
 .wfill{position:absolute;inset:0 auto 0 0;width:var(--p);background:var(--fill);transition:width 1s linear}
 /* borde líquido con una sola onda suave + una ola tenue que corre por dentro */
@@ -205,7 +207,7 @@ body.island #topstack{top:111px}
     ¿A dónde vas?
   </button>
 </div>
-<div id="credit" class="credit">Rumbo v6 · © OpenStreetMap · OpenFreeMap</div>
+<div id="credit" class="credit">Rumbo v7 · © OpenStreetMap · OpenFreeMap</div>
 
 <!-- Búsqueda -->
 <div id="search" class="hide">
@@ -243,11 +245,12 @@ body.island #topstack{top:111px}
     <div id="tText"></div>
     <div id="tStreet"></div>
   </div>
-  <div id="eta" class="glass">Llegada <b id="etaT">–</b> <span id="etaM"></span></div>
+  <div id="eta" class="float">Llegada <b id="etaT">–</b> <span id="etaM"></span></div>
 </div>
 <div id="navbar" class="hide">
   <div class="nst float">
     <div><b id="nLeft">–</b></div>
+    <div class="r"><b id="nSpd">–</b><span>km/h promedio</span></div>
   </div>
   <div id="win" class="glass">
     <div class="wfill"></div>
@@ -378,11 +381,11 @@ function drawArrow(t) {
 }
 
 /* ---------- tráfico: pocos coches 3D por las calzadas, siempre a un lado de tu ruta (solo al navegar) ---------- */
-const CAR_MAX = 8, CAR_RADIUS = 3000;                    // máximo de coches y radio alrededor de ti (3 km)
+const CAR_MAX = 14, CAR_RADIUS = 3000;                    // máximo de coches y radio alrededor de ti (3 km)
 const CAR_CLASS = ['minor', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
-const LANE = {minor: 1.9, tertiary: 2.5, secondary: 2.9, primary: 3.3, trunk: 3.8, motorway: 4.4};
+const LANE = {minor: 1.5, tertiary: 2.1, secondary: 2.4, primary: 2.8, trunk: 3.3, motorway: 3.8};
 const SPEED = {minor: 7, tertiary: 9, secondary: 10, primary: 11, trunk: 13, motorway: 15};
-const CLEAR = 2.6;                                      // distancia mínima entre un coche y la línea de tu ruta (m)
+const CLEAR = 2.0;                                      // distancia mínima entre un coche y la línea de tu ruta (m)
 function roundedShape(P, r) {
   const s = new THREE.Shape(), n = P.length, L = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   for (let i = 0; i < n; i++) {
@@ -446,6 +449,7 @@ const traffic = {
   },
   makeCar() {
     const g = new THREE.Group(), G = this.geo, M = this.mat;
+    g.scale.setScalar(0.86);                          // ~3,8 m de largo: proporción real frente a edificios y calles
     const sh = new THREE.Mesh(G.shadow, M.shadow); sh.position.z = 0.03; g.add(sh);
     g.add(new THREE.Mesh(G.body, M.body), new THREE.Mesh(G.glass, M.glass));
     [[0.8, 1.38], [-0.8, 1.38], [0.8, -1.4], [-0.8, -1.4]].forEach(([x, y]) => {
@@ -491,7 +495,7 @@ const traffic = {
       const len = cum[cum.length - 1]; if (len < 40) continue;
       const seen = cum[rev ? c.length - 1 - pick.k : pick.k];          // punto de esa calle que está a la vista
       // carril: doble sentido → carril derecho; un sentido → un lado. Nunca encima de la línea de tu ruta
-      const lane = (ow ? (Math.random() < 0.5 ? -1 : 1) : 1) * Math.max(LANE[cls], CLEAR + 0.5);
+      const lane = (ow ? (Math.random() < 0.5 ? -1 : 1) : 1) * Math.max(LANE[cls], CLEAR + 0.3);
       const car = {c, cum, len, along: Math.max(0, seen - 30 - Math.random() * 40), speed: SPEED[cls] * (0.8 + Math.random() * 0.4), lane};
       // descarta calles que cruzan tu ruta (el coche pasaría por encima de la línea)
       let ok = true;
@@ -506,7 +510,7 @@ const traffic = {
     const now = performance.now(), dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now;
     const on = mode === 'nav' && map.getZoom() > 17;
     if (!on) { if (this.cars.length) this.clear(); return; }
-    if (now > this.nextSpawn && this.cars.length < CAR_MAX) { this.spawn(); this.nextSpawn = now + 800 + Math.random() * 1400; }
+    if (now > this.nextSpawn && this.cars.length < CAR_MAX) { this.spawn(); this.nextSpawn = now + 350 + Math.random() * 650; }
     // colores monocromo (día: gris claro; noche: gris oscuro con luces blancas)
     const M = this.mat;
     M.body.color.setHex(dark ? 0x3b3d43 : 0xe4e5e9); M.glass.color.setHex(dark ? 0x0e0f12 : 0x55585f);
@@ -546,12 +550,14 @@ const TH = {
 const MOON = '<svg width="19" height="19" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
 const SUN = '<svg width="21" height="21" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.6M12 19.4V22M2 12h2.6M19.4 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 let dark = store('rumbo.dark');
-if (dark === null) { const h = new Date().getHours(); dark = h >= 18 || h < 6; }   // de noche, modo noche automático
+const nightNow = () => { const h = new Date().getHours(); return h >= 18 || h < 6; };
+if (dark === null) dark = nightNow();                     // de noche, modo noche automático
+setInterval(() => { if (store('rumbo.dark') === null && dark !== nightNow()) { dark = nightNow(); applyTheme(); } }, 60000);
 let routeFrac = 0, styled = false;
 // ancho en metros → píxeles en cada zoom (teselas de 512 px, latitud de Bogotá)
 const K = 78019;
 const Wm = (m, min = 0.5) => ['interpolate', ['exponential', 2], ['zoom'], 10, min, 15, Math.max(min, m * 2 ** 15 / K), 23, m * 2 ** 23 / K];
-const ROAD = {minor: 7, major: 11, motor: 18, path: 1.8, walk: 2.6};
+const ROAD = {minor: 6, major: 9.5, motor: 15, path: 1.6, walk: 1.8};
 const WIDTH = {
   highway_minor: Wm(ROAD.minor), road_pier: Wm(ROAD.minor), highway_path: Wm(ROAD.path, 0.4),
   highway_major_inner: Wm(ROAD.major, 0.8), highway_major_subtle: Wm(ROAD.major, 0.8), highway_major_casing: Wm(ROAD.major + 1.2, 1.4),
@@ -595,8 +601,8 @@ function styleMap() {
   map.addLayer({...TR, id: 'cycle_line', minzoom: 17, filter: isPath(['cycleway']), paint: {'line-width': Wm(0.12, 0.5), 'line-dasharray': [10, 12]}});
   // edificios 3D translúcidos y más bajitos (geometría más suave)
   map.addLayer({id: 'b3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14,
-    paint: {'fill-extrusion-height': ['*', ['coalesce', ['get', 'render_height'], 6], 0.75],
-      'fill-extrusion-base': ['*', ['coalesce', ['get', 'render_min_height'], 0], 0.75], 'fill-extrusion-vertical-gradient': true}});
+    paint: {'fill-extrusion-height': ['*', ['coalesce', ['get', 'render_height'], 6], 0.9],
+      'fill-extrusion-base': ['*', ['coalesce', ['get', 'render_min_height'], 0], 0.9], 'fill-extrusion-vertical-gradient': true}});
   // ruta: brillo suave + borde + línea (lo recorrido se apaga)
   map.addSource('route', {type: 'geojson', lineMetrics: true, data: {type: 'FeatureCollection', features: []}});
   const lay = {'line-join': 'round', 'line-cap': 'round'};
@@ -874,6 +880,8 @@ function progress(s, p, acc) {
   // barra inferior
   const secs = remaining / route.speed;
   $('nLeft').textContent = fmtD(remaining);
+  const secsGone = (Date.now() - tripStart) / 1000;
+  $('nSpd').textContent = traveled > 20 && secsGone > 3 ? Math.round(traveled / secsGone * 3.6) : '–';
   $('etaT').textContent = fmtClock(secs);
   $('etaM').textContent = '· ' + fmtT(secs);
   document.querySelectorAll('.wName').forEach(e => e.textContent = dest.name || 'Destino');
