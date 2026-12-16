@@ -71,7 +71,7 @@ body.dark #arrow i{background:radial-gradient(circle,rgba(0,0,0,.7) 0,transparen
 .round svg{fill:var(--ink)}
 #locate{bottom:calc(var(--sb) + 86px)}
 #theme{top:calc(var(--st) + 6px)}
-#recenter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 215px);height:40px;padding:0 18px;border-radius:20px;
+#recenter{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--sb) + 190px);height:40px;padding:0 18px;border-radius:20px;
   font-weight:600;font-size:15px;display:flex;align-items:center;gap:8px}
 #recenter svg{fill:var(--ink)}
 
@@ -116,26 +116,32 @@ body.dark #arrow i{background:radial-gradient(circle,rgba(0,0,0,.7) 0,transparen
 .primary{width:100%;height:54px;border-radius:27px;background:var(--ink);color:var(--paper);font-weight:600;font-size:17px}
 .ghost{width:100%;height:42px;margin-top:4px;border-radius:14px;color:var(--mute);font-weight:500;font-size:15px}
 
-/* navegación: indicación centrada, del tamaño de su contenido */
-#turn{position:fixed;top:calc(var(--st) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);
-  display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);
+/* navegación: indicación centrada, del tamaño de su contenido (sin Dynamic Island) */
+#topstack{position:fixed;top:calc(var(--st) + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);
+  display:flex;flex-direction:column;align-items:center;gap:8px;z-index:7}
+#turn{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--ink);max-width:100%;
   border-radius:24px;padding:12px 22px 13px;background:var(--glass2);box-shadow:0 8px 26px var(--glassS)}
 .trow{display:flex;align-items:center;gap:10px}
 #tIcon{display:grid;place-items:center}
 #tIcon svg{stroke:var(--ink)}
-/* Dynamic Island: la isla "se estira" y muestra la flecha del giro y los metros a cada lado de la cámara */
+#eta{border-radius:18px;padding:7px 15px;font-size:14px;font-weight:500;color:var(--ink);background:var(--glass2);white-space:nowrap}
+#eta b{font-weight:700}
+#eta span{color:var(--mute)}
+/* Dynamic Island: UNA sola pieza. Arriba, a los lados de la cámara: flecha y metros. Debajo: la instrucción */
 #isl{position:fixed;top:11px;left:50%;transform:translateX(-50%);height:37px;width:126px;border-radius:19px;background:#000;color:#fff;
-  display:none;align-items:center;justify-content:space-between;padding:0 16px 0 13px;z-index:8;overflow:hidden;
-  transition:width .6s cubic-bezier(.2,1.25,.35,1)}
-#isl>*{opacity:0;transition:opacity .3s .25s;white-space:nowrap}
+  display:none;flex-direction:column;align-items:center;z-index:8;overflow:hidden;
+  transition:width .6s cubic-bezier(.2,1.2,.35,1),height .6s cubic-bezier(.2,1.2,.35,1),border-radius .6s}
+#isl>*{opacity:0;transition:opacity .3s .3s;white-space:nowrap;flex:none}
+.irow{width:100%;height:37px;display:flex;align-items:center;justify-content:space-between;padding:0 17px 0 14px}
 #isl svg{stroke:#fff;display:block}
-#iDist{font-weight:700;font-size:17px;letter-spacing:-.02em}
+#iDist{font-weight:700;font-size:18px;letter-spacing:-.02em}
+#iText{max-width:100%;padding:3px 18px 0;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#iStreet{max-width:100%;padding:1px 18px 0;font-size:12.5px;color:#a2a4aa;overflow:hidden;text-overflow:ellipsis}
 body.island #isl{display:flex}
-body.island[data-mode=nav] #isl{width:min(310px,calc(100% - 28px))}
+body.island[data-mode=nav] #isl{width:min(340px,calc(100% - 24px));height:92px;border-radius:30px}
 body.island[data-mode=nav] #isl>*{opacity:1}
-body.island #turn{top:58px;padding:9px 18px 10px}
-body.island #turn .trow{display:none}
-body.island #tText{font-size:17px;font-weight:600;margin:0}
+body.island #turn{display:none}
+body.island #topstack{top:111px}
 #tDist{font-size:30px;font-weight:700;letter-spacing:-.035em;line-height:1.05}
 #tText{font-size:15px;font-weight:500;margin-top:3px}
 #tStreet{font-size:12px;opacity:.6;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -170,7 +176,6 @@ body.island #tText{font-size:17px;font-weight:600;margin:0}
 .wclip .wtxt span{color:var(--onfill);opacity:.75}
 .wclip .wbtn{background:var(--onfill);color:var(--fill)}
 
-#simChip{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:9px;background:var(--ink);color:var(--paper);font-size:11px;font-weight:600;text-shadow:none;vertical-align:1px}
 
 .big{font-size:34px;font-weight:700;letter-spacing:-.03em;line-height:1.1}
 #toast{position:fixed;left:50%;top:calc(var(--st) + 60px);transform:translateX(-50%);width:max-content;max-width:calc(100% - 28px);
@@ -187,7 +192,7 @@ body.island #tText{font-size:17px;font-weight:600;margin:0}
 <div id="blur"></div><div id="vig"></div>
 <div id="arrow"><i></i></div>
 <div id="tops"></div>
-<div id="isl"><span id="iIcon"></span><span id="iDist"></span></div>
+<div id="isl"><div class="irow"><span id="iIcon"></span><span id="iDist"></span></div><div id="iText"></div><div id="iStreet"></div></div>
 
 <!-- Inicio -->
 <button id="theme" class="round glass" aria-label="Cambiar modo día / noche"></button>
@@ -200,7 +205,7 @@ body.island #tText{font-size:17px;font-weight:600;margin:0}
     ¿A dónde vas?
   </button>
 </div>
-<div id="credit" class="credit">Rumbo v5 · © OpenStreetMap · OpenFreeMap</div>
+<div id="credit" class="credit">Rumbo v6 · © OpenStreetMap · OpenFreeMap</div>
 
 <!-- Búsqueda -->
 <div id="search" class="hide">
@@ -232,15 +237,17 @@ body.island #tText{font-size:17px;font-weight:600;margin:0}
 </div>
 
 <!-- Navegación -->
-<div id="turn" class="glass hide">
-  <div class="trow"><span id="tIcon"></span><span id="tDist"></span></div>
-  <div id="tText"></div>
-  <div id="tStreet"></div>
+<div id="topstack" class="hide">
+  <div id="turn" class="glass">
+    <div class="trow"><span id="tIcon"></span><span id="tDist"></span></div>
+    <div id="tText"></div>
+    <div id="tStreet"></div>
+  </div>
+  <div id="eta" class="glass">Llegada <b id="etaT">–</b> <span id="etaM"></span></div>
 </div>
 <div id="navbar" class="hide">
   <div class="nst float">
-    <div><b id="nLeft">–</b><span id="nMeta">–</span></div>
-    <div class="r"><b id="nEta">–</b><span>llegada</span></div>
+    <div><b id="nLeft">–</b></div>
   </div>
   <div id="win" class="glass">
     <div class="wfill"></div>
@@ -306,7 +313,7 @@ function setMode(m) {
   $('credit').classList.toggle('hide', m !== 'idle');
   $('search').classList.toggle('hide', m !== 'search');
   $('preview').classList.toggle('hide', m !== 'preview');
-  $('turn').classList.toggle('hide', m !== 'nav');
+  $('topstack').classList.toggle('hide', m !== 'nav');
   $('navbar').classList.toggle('hide', m !== 'nav');
   $('arrived').classList.toggle('hide', m !== 'arrived');
   $('recenter').classList.add('hide');
@@ -370,94 +377,151 @@ function drawArrow(t) {
   aR.render(aScene, aCam);
 }
 
-/* ---------- tráfico: unos pocos coches 3D que pasan por las calles cercanas (solo al navegar) ---------- */
-const CAR_MAX = 6;
+/* ---------- tráfico: pocos coches 3D por las calzadas, siempre a un lado de tu ruta (solo al navegar) ---------- */
+const CAR_MAX = 8, CAR_RADIUS = 3000;                    // máximo de coches y radio alrededor de ti (3 km)
 const CAR_CLASS = ['minor', 'tertiary', 'secondary', 'primary', 'trunk', 'motorway'];
-const LANE = {minor: 1.75, tertiary: 2.4, secondary: 2.8, primary: 3.2, trunk: 3.8, motorway: 4.4};
+const LANE = {minor: 1.9, tertiary: 2.5, secondary: 2.9, primary: 3.3, trunk: 3.8, motorway: 4.4};
 const SPEED = {minor: 7, tertiary: 9, secondary: 10, primary: 11, trunk: 13, motorway: 15};
-function roundRectShape(w, l, r) {
-  const s = new THREE.Shape(), x = -w / 2, y = -l / 2;
-  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + l - r); s.quadraticCurveTo(x + w, y + l, x + w - r, y + l);
-  s.lineTo(x + r, y + l); s.quadraticCurveTo(x, y + l, x, y + l - r);
-  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+const CLEAR = 2.6;                                      // distancia mínima entre un coche y la línea de tu ruta (m)
+function roundedShape(P, r) {
+  const s = new THREE.Shape(), n = P.length, L = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 0; i < n; i++) {
+    const pv = P[(i + n - 1) % n], c = P[i], nx = P[(i + 1) % n], rr = Array.isArray(r) ? r[i] : r;
+    const a = L(c, pv, Math.min(0.45, rr / Math.hypot(pv[0] - c[0], pv[1] - c[1])));
+    const b = L(c, nx, Math.min(0.45, rr / Math.hypot(nx[0] - c[0], nx[1] - c[1])));
+    if (i === 0) s.moveTo(a[0], a[1]); else s.lineTo(a[0], a[1]);
+    s.quadraticCurveTo(c[0], c[1], b[0], b[1]);
+  }
   return s;
 }
-function roundedBox(w, l, h, r, b = 0.09) {
-  const g = new THREE.ExtrudeGeometry(roundRectShape(w - 2 * b, l - 2 * b, r), {depth: h - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 3, curveSegments: 6});
-  g.translate(0, 0, b);
+// perfil lateral (adelante = x, arriba = y) extruido a lo ancho, con bordes redondeados
+function sideExtrude(P, r, width, bevel) {
+  const g = new THREE.ExtrudeGeometry(roundedShape(P, r), {depth: width - 2 * bevel, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 5, curveSegments: 10});
+  g.translate(0, 0, -(width - 2 * bevel) / 2);
+  g.applyMatrix4(new THREE.Matrix4().set(0, 0, 1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1));   // (x,y,z) → (ancho, adelante, arriba)
   return g;
+}
+function shadowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 4, 32, 32, 31);
+  g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+// distancia (m) de un punto a la parte de tu ruta que tienes cerca
+function routeGap(p) {
+  if (!route) return 1e9;
+  const c = route.coords, kx = Math.cos(p[1] * RAD) * R * RAD, ky = R * RAD;
+  let best = 1e9;
+  for (let i = Math.max(0, snapIdx - 40), e = Math.min(c.length - 1, snapIdx + 600); i < e; i++) {
+    const a = c[i], b = c[i + 1], ax = (a[0] - p[0]) * kx, ay = (a[1] - p[1]) * ky, dx = (b[0] - a[0]) * kx, dy = (b[1] - a[1]) * ky, L2 = dx * dx + dy * dy;
+    const t = L2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / L2)) : 0;
+    best = Math.min(best, Math.hypot(ax + t * dx, ay + t * dy));
+  }
+  return best;
 }
 const traffic = {
   id: 'traffic', type: 'custom', renderingMode: '3d', cars: [], last: 0, nextSpawn: 0,
   onAdd(map, gl) {
     this.camera = new THREE.Camera(); this.scene = new THREE.Scene();
-    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x50525a, 1.2));
-    const sun = new THREE.DirectionalLight(0xffffff, 1.1); sun.position.set(-40, -60, 90); this.scene.add(sun);
-    this.geo = {body: roundedBox(1.8, 4.3, 0.78, 0.32), cabin: roundedBox(1.56, 2.3, 0.62, 0.3, 0.12),
-      wheel: new THREE.CylinderGeometry(0.33, 0.33, 0.24, 14).rotateZ(Math.PI / 2), lamp: new THREE.BoxGeometry(0.34, 0.06, 0.12)};
-    this.mat = {body: new THREE.MeshStandardMaterial({roughness: 0.45}), cabin: new THREE.MeshStandardMaterial({roughness: 0.2}),
-      wheel: new THREE.MeshStandardMaterial({color: 0x1c1c1f, roughness: 0.9}), front: new THREE.MeshBasicMaterial(), back: new THREE.MeshBasicMaterial()};
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x4a4c52, 1.15));
+    const sun = new THREE.DirectionalLight(0xffffff, 1.2); sun.position.set(-40, -60, 90); this.scene.add(sun);
+    const W = 1.82;
+    this.geo = {
+      // carrocería: baúl, vidrio trasero, techo, parabrisas, capó (perfil suave)
+      body: sideExtrude([[-2.2, 0.28], [-2.22, 0.78], [-1.95, 0.9], [-1.2, 1.36], [-0.95, 1.44], [0.35, 1.44], [0.65, 1.38], [1.25, 0.96], [2.05, 0.84], [2.24, 0.62], [2.22, 0.28]],
+        [0.16, 0.2, 0.25, 0.3, 0.2, 0.2, 0.25, 0.35, 0.3, 0.2, 0.16], W, 0.14),
+      glass: sideExtrude([[-1.17, 0.95], [-0.93, 1.33], [0.33, 1.33], [0.6, 1.28], [1.12, 0.97]], [0.05, 0.12, 0.12, 0.1, 0.05], W + 0.03, 0.05),
+      wheel: new THREE.CylinderGeometry(0.34, 0.34, 0.26, 24).rotateZ(Math.PI / 2),
+      hub: new THREE.CylinderGeometry(0.19, 0.19, 0.27, 18).rotateZ(Math.PI / 2),
+      lamp: sideExtrude([[0, 0], [0, 0.12], [0.05, 0.12], [0.05, 0]], 0.02, 0.42, 0.02),
+      shadow: new THREE.PlaneGeometry(2.5, 5.1)
+    };
+    this.mat = {body: new THREE.MeshStandardMaterial({roughness: 0.35, metalness: 0.05}), glass: new THREE.MeshStandardMaterial({roughness: 0.12, metalness: 0.2}),
+      wheel: new THREE.MeshStandardMaterial({color: 0x18181b, roughness: 0.9}), hub: new THREE.MeshStandardMaterial({color: 0x9c9ea4, roughness: 0.4, metalness: 0.4}),
+      front: new THREE.MeshBasicMaterial(), back: new THREE.MeshBasicMaterial(),
+      shadow: new THREE.MeshBasicMaterial({map: shadowTexture(), transparent: true, depthWrite: false})};
     this.renderer = new THREE.WebGLRenderer({canvas: map.getCanvas(), context: gl, antialias: true});
     this.renderer.autoClear = false;
   },
   makeCar() {
     const g = new THREE.Group(), G = this.geo, M = this.mat;
-    const body = new THREE.Mesh(G.body, M.body); body.position.z = 0.3;
-    const cabin = new THREE.Mesh(G.cabin, M.cabin); cabin.position.set(0, -0.3, 1.02);
-    g.add(body, cabin);
-    [[0.82, 1.38], [-0.82, 1.38], [0.82, -1.38], [-0.82, -1.38]].forEach(([x, y]) => { const w = new THREE.Mesh(G.wheel, M.wheel); w.position.set(x, y, 0.33); g.add(w); });
-    [0.58, -0.58].forEach(x => {
-      const f = new THREE.Mesh(G.lamp, M.front); f.position.set(x, 2.13, 0.78); g.add(f);
-      const r = new THREE.Mesh(G.lamp, M.back); r.position.set(x, -2.13, 0.8); g.add(r);
+    const sh = new THREE.Mesh(G.shadow, M.shadow); sh.position.z = 0.03; g.add(sh);
+    g.add(new THREE.Mesh(G.body, M.body), new THREE.Mesh(G.glass, M.glass));
+    [[0.8, 1.38], [-0.8, 1.38], [0.8, -1.4], [-0.8, -1.4]].forEach(([x, y]) => {
+      const w = new THREE.Mesh(G.wheel, M.wheel); w.position.set(x, y, 0.34); g.add(w);
+      const h = new THREE.Mesh(G.hub, M.hub); h.position.set(x * 1.01, y, 0.34); g.add(h);
+    });
+    [0.6, -0.6].forEach(x => {
+      const f = new THREE.Mesh(G.lamp, M.front); f.position.set(x, 2.2, 0.58); g.add(f);
+      const r = new THREE.Mesh(G.lamp, M.back); r.position.set(x, -2.27, 0.66); g.add(r);
     });
     this.scene.add(g);
     return g;
   },
   clear() { this.cars.forEach(c => this.scene.remove(c.obj)); this.cars = []; },
-  spawn() {
-    if (!cur) return;
-    const feats = map.querySourceFeatures('openmaptiles', {sourceLayer: 'transportation', filter: ['in', ['get', 'class'], ['literal', CAR_CLASS]]});
-    const near = [];
-    feats.forEach(f => {
-      const g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
-      lines.forEach(c => { if (c.length > 1 && c.some(p => dist(p, cur.p) < 140)) near.push({c, props: f.properties}); });
-    });
-    if (!near.length) return;
-    const pick = near[Math.floor(Math.random() * near.length)], cls = pick.props.class, ow = +pick.props.oneway || 0;
-    let c = pick.c.slice();
-    const dir = ow === 1 ? 1 : ow === -1 ? -1 : (Math.random() < 0.5 ? 1 : -1);
-    if (dir < 0) c.reverse();
-    const cum = [0]; for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + dist(c[i - 1], c[i]));
-    const len = cum[cum.length - 1]; if (len < 35) return;
-    // doble sentido: cada coche va por su carril derecho; un solo sentido: un carril al azar
-    const lane = ow ? (cls === 'minor' ? 0 : (Math.random() < 0.5 ? -1 : 1) * LANE[cls] * 0.45) : LANE[cls];
-    this.cars.push({c, cum, len, along: Math.random() * len * 0.5, speed: SPEED[cls] * (0.8 + Math.random() * 0.4), lane, obj: this.makeCar()});
-  },
   pos(car, d) {
     const {c, cum} = car; d = Math.max(0, Math.min(d, car.len));
     let i = 1; while (i < cum.length - 1 && cum[i] < d) i++;
     const t = (d - cum[i - 1]) / ((cum[i] - cum[i - 1]) || 1);
     return [c[i - 1][0] + (c[i][0] - c[i - 1][0]) * t, c[i - 1][1] + (c[i][1] - c[i - 1][1]) * t];
   },
+  place(car, d) {                                        // punto del coche ya movido a su carril
+    const a = this.pos(car, d - 3), b = this.pos(car, d + 3), p = this.pos(car, d), h = bearing(a, b) * RAD;
+    const kx = Math.cos(p[1] * RAD) * R * RAD, ky = R * RAD;
+    return {h, p: [p[0] + car.lane * Math.cos(h) / kx, p[1] - car.lane * Math.sin(h) / ky]};
+  },
+  spawn() {
+    if (!cur) return;
+    const feats = map.querySourceFeatures('openmaptiles', {sourceLayer: 'transportation', filter: ['in', ['get', 'class'], ['literal', CAR_CLASS]]});
+    const near = [];
+    feats.forEach(f => {
+      const g = f.geometry, lines = g.type === 'LineString' ? [g.coordinates] : g.type === 'MultiLineString' ? g.coordinates : [];
+      // calles que tienes al frente y a la vista (hasta ~280 m)
+      lines.forEach(c => {
+        if (c.length < 2) return;
+        const k = c.findIndex(p => { const d = dist(p, cur.p); return d > 15 && d < 280 && Math.abs(((bearing(cur.p, p) - cur.b + 540) % 360) - 180) < 55; });
+        if (k >= 0) near.push({c, k, props: f.properties});
+      });
+    });
+    for (let tries = 0; tries < 6 && near.length; tries++) {
+      const pick = near[Math.floor(Math.random() * near.length)], cls = pick.props.class, ow = +pick.props.oneway || 0;
+      const c = pick.c.slice(), rev = ow === -1 || (!ow && Math.random() < 0.5); if (rev) c.reverse();
+      const cum = [0]; for (let i = 1; i < c.length; i++) cum.push(cum[i - 1] + dist(c[i - 1], c[i]));
+      const len = cum[cum.length - 1]; if (len < 40) continue;
+      const seen = cum[rev ? c.length - 1 - pick.k : pick.k];          // punto de esa calle que está a la vista
+      // carril: doble sentido → carril derecho; un sentido → un lado. Nunca encima de la línea de tu ruta
+      const lane = (ow ? (Math.random() < 0.5 ? -1 : 1) : 1) * Math.max(LANE[cls], CLEAR + 0.5);
+      const car = {c, cum, len, along: Math.max(0, seen - 30 - Math.random() * 40), speed: SPEED[cls] * (0.8 + Math.random() * 0.4), lane};
+      // descarta calles que cruzan tu ruta (el coche pasaría por encima de la línea)
+      let ok = true;
+      for (let d = car.along; d < len && ok; d += 6) if (routeGap(this.place(car, d).p) < CLEAR) ok = false;
+      if (!ok) continue;
+      car.obj = this.makeCar();
+      this.cars.push(car);
+      return;
+    }
+  },
   render(gl, args) {
     const now = performance.now(), dt = Math.min(0.1, (now - (this.last || now)) / 1000); this.last = now;
     const on = mode === 'nav' && map.getZoom() > 17;
     if (!on) { if (this.cars.length) this.clear(); return; }
-    if (now > this.nextSpawn && this.cars.length < CAR_MAX) { this.spawn(); this.nextSpawn = now + 900 + Math.random() * 1600; }
-    // colores: monocromo (día: gris claro; noche: gris oscuro con luces blancas)
+    if (now > this.nextSpawn && this.cars.length < CAR_MAX) { this.spawn(); this.nextSpawn = now + 800 + Math.random() * 1400; }
+    // colores monocromo (día: gris claro; noche: gris oscuro con luces blancas)
     const M = this.mat;
-    M.body.color.setHex(dark ? 0x3a3c42 : 0xd9dbe0); M.cabin.color.setHex(dark ? 0x121316 : 0x6b6e76);
-    M.front.color.setHex(dark ? 0xffffff : 0xf2f2f2); M.back.color.setHex(dark ? 0x9a9ca3 : 0x55575d);
+    M.body.color.setHex(dark ? 0x3b3d43 : 0xe4e5e9); M.glass.color.setHex(dark ? 0x0e0f12 : 0x55585f);
+    M.front.color.setHex(dark ? 0xffffff : 0xf7f7f7); M.back.color.setHex(dark ? 0x8e9096 : 0x4a4c52);
     const o = maplibregl.MercatorCoordinate.fromLngLat(map.getCenter(), 0), s = o.meterInMercatorCoordinateUnits();
     this.cars = this.cars.filter(car => {
       car.along += car.speed * dt;
-      const p = this.pos(car, car.along);
-      if (car.along >= car.len || (cur && dist(p, cur.p) > 320)) { this.scene.remove(car.obj); return false; }
-      const h = bearing(this.pos(car, car.along - 3), this.pos(car, car.along + 3)) * RAD;
+      const {p, h} = this.place(car, car.along);
+      // fuera: al final de su calle, más allá de 3 km, o si ya quedó atrás tuyo (libera el cupo para uno que sí veas)
+      const dd = cur ? dist(p, cur.p) : 0, behind = cur && dd > 70 && Math.abs(((bearing(cur.p, p) - cur.b + 540) % 360) - 180) > 100;
+      if (car.along >= car.len || dd > CAR_RADIUS || behind) { this.scene.remove(car.obj); return false; }
       const m = maplibregl.MercatorCoordinate.fromLngLat(p, 0);
-      const x = (m.x - o.x) / s + car.lane * Math.cos(h), y = -(m.y - o.y) / s - car.lane * Math.sin(h);
-      car.obj.position.set(x, y, 0); car.obj.rotation.z = -h;
+      car.obj.position.set((m.x - o.x) / s, -(m.y - o.y) / s, 0); car.obj.rotation.z = -h;
+      // si la ruta cambió (se recalculó) y el coche quedó encima, se esconde
+      car.obj.visible = !route || routeGap(p) >= CLEAR - 0.4;
       return true;
     });
     const matrix = args && args.defaultProjectionData ? args.defaultProjectionData.mainMatrix : args;
@@ -590,7 +654,7 @@ function applySky() {
 $('theme').onclick = () => { dark = !dark; store('rumbo.dark', dark); applyTheme(); };
 applyTheme();
 
-if (params.has('debug')) window.rumboMap = map;      // solo para pruebas
+if (params.has('debug')) { window.rumboMap = map; window.rumboTraffic = traffic; }      // solo para pruebas
 map.on('load', () => {
   styleMap();
   applyTheme();
@@ -804,13 +868,14 @@ function progress(s, p, acc) {
     $('iIcon').innerHTML = svgIcon(ins.icon).replace('width="40" height="40"', 'width="24" height="24"');
   }
   $('tDist').textContent = dTxt; $('iDist').textContent = dTxt;
-  $('tText').textContent = rerouting ? 'Recalculando ruta…' : ins.txt;
-  $('tStreet').textContent = next.st.maneuver.type === 'arrive' ? (dest.name || '') : (next.st.name ? 'por ' + next.st.name : '');
+  const txt = rerouting ? 'Recalculando ruta…' : ins.txt, street = next.st.maneuver.type === 'arrive' ? (dest.name || '') : (next.st.name ? 'por ' + next.st.name : '');
+  $('tText').textContent = $('iText').textContent = txt;
+  $('tStreet').textContent = $('iStreet').textContent = street;
   // barra inferior
   const secs = remaining / route.speed;
   $('nLeft').textContent = fmtD(remaining);
-  $('nMeta').innerHTML = esc(fmtT(secs) + ' restantes') + (sim ? '<span id="simChip">SIM ×' + sim.mult + '</span>' : '');
-  $('nEta').textContent = fmtClock(secs);
+  $('etaT').textContent = fmtClock(secs);
+  $('etaM').textContent = '· ' + fmtT(secs);
   document.querySelectorAll('.wName').forEach(e => e.textContent = dest.name || 'Destino');
   document.querySelectorAll('.wProg').forEach(e => e.textContent = fmtD(traveled) + ' de ' + fmtD(total));
   $('win').style.setProperty('--p', (frac * 100).toFixed(1) + '%');
@@ -822,7 +887,7 @@ function progress(s, p, acc) {
   if (offCount >= 3 && !rerouting && Date.now() - lastReroute > 8000) reroute(p);
 }
 async function reroute(p) {
-  rerouting = true; lastReroute = Date.now(); $('tText').textContent = 'Recalculando ruta…';
+  rerouting = true; lastReroute = Date.now(); $('tText').textContent = $('iText').textContent = 'Recalculando ruta…';
   try { await loadRoute(p, dest.p); offCount = 0; snapIdx = 0; } catch (e) { toast('Sin conexión para recalcular'); }
   rerouting = false;
 }
@@ -903,7 +968,7 @@ async function startNav(simulate) {
   try { wake = await navigator.wakeLock?.request('screen'); } catch (e) {}
   setMode('nav');
   if (simulate) {
-    sim = {along: 0, mult: 1, timer: null};
+    sim = {along: 0, mult: +params.get('simx') || 1, timer: null};   // ?simx=8 acelera la simulación (pruebas)
     const v = MODES[tmode].sim;
     const tick = () => { sim.along += v * sim.mult; onFix(pointAt(sim.along), 5, v); };
     sim.timer = setInterval(tick, 1000); tick();
@@ -929,7 +994,6 @@ $('sim').onclick = () => startNav(true);
 $('end').onclick = stopNav;
 $('done').onclick = stopNav;
 $('pvClose').onclick = stopNav;
-$('navbar').addEventListener('click', e => { if (e.target.id === 'simChip' && sim) { sim.mult = sim.mult === 1 ? 4 : sim.mult === 4 ? 10 : 1; } });
 
 /* ---------- búsqueda ---------- */
 const qEl = $('q');
